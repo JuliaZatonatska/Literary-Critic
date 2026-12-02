@@ -1,56 +1,84 @@
 package litcritic.analysis;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Arrays;
 
-public class TextTokenizer {
+public class UkrainianLemmatizer extends AbstractRuleBasedLemmatizer {
 
-    private static final Pattern PARAGRAPH_SPLIT_PATTERN = Pattern.compile("\\n\\s*\\n+");
-    private static final Pattern SENTENCE_PATTERN = Pattern.compile("[^.!?…]+(?:\\.{3}|[.!?…]+|$)");
-    private static final Pattern WORD_PATTERN = Pattern.compile("[\\p{L}]+(?:['\\-][\\p{L}]+)*");
-
-    public List<String> splitParagraphs(String cleanedText) {
-        List<String> paragraphs = new ArrayList<>();
-        if (cleanedText == null || cleanedText.isBlank()) {
-            return paragraphs;
-        }
-        String[] parts = PARAGRAPH_SPLIT_PATTERN.split(cleanedText);
-        for (String part : parts) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty()) {
-                paragraphs.add(trimmed);
-            }
-        }
-        return paragraphs;
+    public UkrainianLemmatizer() {
+        super(3);
+        initializeIrregularForms();
+        initializeSuffixes();
     }
 
-    public List<String> splitSentences(String cleanedText) {
-        List<String> sentences = new ArrayList<>();
-        if (cleanedText == null || cleanedText.isBlank()) {
-            return sentences;
-        }
-        String singleLine = cleanedText.replace('\n', ' ');
-        Matcher matcher = SENTENCE_PATTERN.matcher(singleLine);
-        while (matcher.find()) {
-            String sentence = matcher.group().trim();
-            if (!sentence.isEmpty() && WORD_PATTERN.matcher(sentence).find()) {
-                sentences.add(sentence);
-            }
-        }
-        return sentences;
+    private void initializeIrregularForms() {
+        irregularForms.put("був", "бути");
+        irregularForms.put("була", "бути");
+        irregularForms.put("було", "бути");
+        irregularForms.put("були", "бути");
+        irregularForms.put("буде", "бути");
+        irregularForms.put("будуть", "бути");
+        irregularForms.put("є", "бути");
+        irregularForms.put("йшов", "йти");
+        irregularForms.put("йшла", "йти");
+        irregularForms.put("йшло", "йти");
+        irregularForms.put("йшли", "йти");
+        irregularForms.put("ішов", "йти");
+        irregularForms.put("ішла", "йти");
+        irregularForms.put("пішов", "піти");
+        irregularForms.put("пішла", "піти");
+        irregularForms.put("пішли", "піти");
+        irregularForms.put("люди", "людина");
+        irregularForms.put("людей", "людина");
+        irregularForms.put("людям", "людина");
+        irregularForms.put("людьми", "людина");
+        irregularForms.put("діти", "дитина");
+        irregularForms.put("дітей", "дитина");
+        irregularForms.put("дітям", "дитина");
+        irregularForms.put("дітьми", "дитина");
+        irregularForms.put("очі", "око");
+        irregularForms.put("очей", "око");
+        irregularForms.put("очима", "око");
+        irregularForms.put("мене", "я");
+        irregularForms.put("мені", "я");
+        irregularForms.put("мною", "я");
+        irregularForms.put("тебе", "ти");
+        irregularForms.put("тобі", "ти");
+        irregularForms.put("тобою", "ти");
+        irregularForms.put("його", "він");
+        irregularForms.put("йому", "він");
+        irregularForms.put("ним", "він");
+        irregularForms.put("її", "вона");
+        irregularForms.put("їй", "вона");
+        irregularForms.put("нею", "вона");
+        irregularForms.put("їх", "вони");
+        irregularForms.put("їм", "вони");
+        irregularForms.put("ними", "вони");
+        irregularForms.put("сказав", "сказати");
+        irregularForms.put("сказала", "сказати");
+        irregularForms.put("сказали", "сказати");
+        irregularForms.put("могла", "могти");
+        irregularForms.put("міг", "могти");
+        irregularForms.put("могли", "могти");
+        irregularForms.put("бачив", "бачити");
+        irregularForms.put("бачила", "бачити");
+        irregularForms.put("бачили", "бачити");
+        irregularForms.put("знав", "знати");
+        irregularForms.put("знала", "знати");
+        irregularForms.put("знали", "знати");
     }
 
-    public List<String> tokenizeWords(String text) {
-        List<String> tokens = new ArrayList<>();
-        if (text == null || text.isBlank()) {
-            return tokens;
-        }
-        Matcher matcher = WORD_PATTERN.matcher(text);
-        while (matcher.find()) {
-            tokens.add(matcher.group());
-        }
-        return tokens;
+    private void initializeSuffixes() {
+        suffixes.addAll(Arrays.asList(
+                "уватися", "юватися", "атися", "ятися", "итися", "тися",
+                "увати", "ювати", "ами", "ями", "ові", "еві", "ого", "ому",
+                "ими", "іми", "ою", "ею", "єю", "ів", "їв", "ій", "ий",
+                "ої", "ах", "ях", "ам", "ям", "ом", "ем", "єм", "ла", "ло", "ли",
+                "ти", "ть", "мо", "те", "а", "я", "у", "ю", "і", "и", "е", "о"
+        ));
+    }
+
+    @Override
+    public String getLanguageName() {
+        return "Українська (словниково-правилова)";
     }
 }
