@@ -1,47 +1,67 @@
 package litcritic.analysis;
 
-import litcritic.patterns.LemmatizerStrategy;
+import java.util.Arrays;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+public class EnglishLemmatizer extends AbstractRuleBasedLemmatizer {
 
-public abstract class AbstractRuleBasedLemmatizer implements LemmatizerStrategy {
+    public EnglishLemmatizer() {
+        super(3);
+        initializeIrregularForms();
+        initializeSuffixes();
+    }
 
-    protected final Map<String, String> irregularForms;
-    protected final List<String> suffixes;
-    protected final int minStemLength;
+    private void initializeIrregularForms() {
+        irregularForms.put("am", "be");
+        irregularForms.put("is", "be");
+        irregularForms.put("are", "be");
+        irregularForms.put("was", "be");
+        irregularForms.put("were", "be");
+        irregularForms.put("been", "be");
+        irregularForms.put("being", "be");
+        irregularForms.put("went", "go");
+        irregularForms.put("gone", "go");
+        irregularForms.put("saw", "see");
+        irregularForms.put("seen", "see");
+        irregularForms.put("said", "say");
+        irregularForms.put("children", "child");
+        irregularForms.put("men", "man");
+        irregularForms.put("women", "woman");
+        irregularForms.put("feet", "foot");
+        irregularForms.put("teeth", "tooth");
+        irregularForms.put("mice", "mouse");
+        irregularForms.put("better", "good");
+        irregularForms.put("best", "good");
+        irregularForms.put("worse", "bad");
+        irregularForms.put("worst", "bad");
+        irregularForms.put("had", "have");
+        irregularForms.put("has", "have");
+        irregularForms.put("did", "do");
+        irregularForms.put("done", "do");
+        irregularForms.put("made", "make");
+        irregularForms.put("came", "come");
+        irregularForms.put("took", "take");
+        irregularForms.put("taken", "take");
+    }
 
-    protected AbstractRuleBasedLemmatizer(int minStemLength) {
-        this.irregularForms = new HashMap<>();
-        this.suffixes = new ArrayList<>();
-        this.minStemLength = minStemLength;
+    private void initializeSuffixes() {
+        suffixes.addAll(Arrays.asList(
+                "ingly", "edly", "ment", "ness", "tion", "ing", "ed", "es", "ly", "s"
+        ));
     }
 
     @Override
-    public String lemmatize(String word) {
-        if (word == null || word.isBlank()) {
-            return "";
+    protected String applySpecialRules(String normalizedWord) {
+        if (normalizedWord.endsWith("ies") && normalizedWord.length() > 4) {
+            return normalizedWord.substring(0, normalizedWord.length() - 3) + "y";
         }
-        String normalized = word.toLowerCase(Locale.ROOT).trim();
-        if (irregularForms.containsKey(normalized)) {
-            return irregularForms.get(normalized);
+        if (normalizedWord.endsWith("ves") && normalizedWord.length() > 4) {
+            return normalizedWord.substring(0, normalizedWord.length() - 3) + "f";
         }
-        String specialResult = applySpecialRules(normalized);
-        if (specialResult != null) {
-            return specialResult;
-        }
-        for (String suffix : suffixes) {
-            if (normalized.endsWith(suffix) && normalized.length() - suffix.length() >= minStemLength) {
-                return normalized.substring(0, normalized.length() - suffix.length());
-            }
-        }
-        return normalized;
+        return null;
     }
 
-    protected String applySpecialRules(String normalizedWord) {
-        return null;
+    @Override
+    public String getLanguageName() {
+        return "Англійська (словниково-правилова)";
     }
 }
