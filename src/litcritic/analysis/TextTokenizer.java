@@ -1,56 +1,46 @@
-package litcritic.analysis;
+package litcritic.io;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Matcher;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.URL;
+import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
-public class TextTokenizer {
+public class UrlTextLoader extends AbstractTextLoader {
 
-    private static final Pattern PARAGRAPH_SPLIT_PATTERN = Pattern.compile("\\n\\s*\\n+");
-    private static final Pattern SENTENCE_PATTERN = Pattern.compile("[^.!?…]+(?:\\.{3}|[.!?…]+|$)");
-    private static final Pattern WORD_PATTERN = Pattern.compile("[\\p{L}]+(?:['\\-][\\p{L}]+)*");
+    private static final int TIMEOUT_MILLIS = 8000;
+    private static final Pattern SCRIPT_STYLE_PATTERN = Pattern.compile(
+            "(?is)<(script|style)[^>]*>.*?</\\1>"
+    );
+    private static final Pattern HTML_TAG_PATTERN = Pattern.compile("<[^>]+>");
 
-    public List<String> splitParagraphs(String cleanedText) {
-        List<String> paragraphs = new ArrayList<>();
-        if (cleanedText == null || cleanedText.isBlank()) {
-            return paragraphs;
+    @Override
+    public String load(String source) throws IOException {
+        URL url = URI.create(source.trim()).toURL();
+        URLConnection connection = url.openConnection();
+        connection.setConnectTimeout(TIMEOUT_MILLIS);
+        connection.setReadTimeout(TIMEOUT_MILLIS);
+        connection.setRequestProperty("User-Agent", "LitCritic-JavaClient/1.0");
+
+        String rawText;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)
+        )) {
+            rawText = readAllFromReader(reader);
         }
-        String[] parts = PARAGRAPH_SPLIT_PATTERN.split(cleanedText);
-        for (String part : parts) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty()) {
-                paragraphs.add(trimmed);
-            }
+
+        String contentType = connection.getContentType();
+        if (contentType != null && contentType.toLowerCase().contains("html")) {
+            return stripHtml(rawText);
         }
-        return paragraphs;
+        return rawText;
     }
 
-    public List<String> splitSentences(String cleanedText) {
-        List<String> sentences = new ArrayList<>();
-        if (cleanedText == null || cleanedText.isBlank()) {
-            return sentences;
-        }
-        String singleLine = cleanedText.replace('\n', ' ');
-        Matcher matcher = SENTENCE_PATTERN.matcher(singleLine);
-        while (matcher.find()) {
-            String sentence = matcher.group().trim();
-            if (!sentence.isEmpty() && WORD_PATTERN.matcher(sentence).find()) {
-                sentences.add(sentence);
-            }
-        }
-        return sentences;
-    }
-
-    public List<String> tokenizeWords(String text) {
-        List<String> tokens = new ArrayList<>();
-        if (text == null || text.isBlank()) {
-            return tokens;
-        }
-        Matcher matcher = WORD_PATTERN.matcher(text);
-        while (matcher.find()) {
-            tokens.add(matcher.group());
-        }
-        return tokens;
+    private String stripHtml(String html) {
+        String withoutScripts = SCRIPT_STYLE_PATTERN.matcher(html).replaceAll(" ");
+        return HTML_TAG_PATTERN.matcher(withoutScripts).replaceAll(" ");
     }
 }
